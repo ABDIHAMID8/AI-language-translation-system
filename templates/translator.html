@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Multi-Translator System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans">
+
+    <nav class="bg-blue-600 text-white shadow p-4 flex justify-between items-center">
+        <h1 class="text-xl font-bold"> AI Language Workspace</h1>
+        <a href="/login" class="text-sm bg-blue-700 px-4 py-2 rounded hover:bg-blue-800">Logout</a>
+    </nav>
+
+    <div class="max-w-5xl mx-auto p-6 mt-6">
+        <form action="/translate" method="POST" enctype="multipart/form-data" class="space-y-6">
+            
+            <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <label class="font-semibold text-slate-700 whitespace-nowrap">From:</label>
+                    <select name="source_lang" class="w-full sm:w-auto border rounded-lg p-2 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="en" {% if source_lang == 'en' or not source_lang %}selected{% endif %}>English</option>
+                        <option value="fr" {% if source_lang == 'fr' %}selected{% endif %}>French (Français)</option>
+                        <option value="es" {% if source_lang == 'es' %}selected{% endif %}>Spanish (Español)</option>
+                        <option value="de" {% if source_lang == 'de' %}selected{% endif %}>German (Deutsch)</option>
+                        <option value="hi" {% if source_lang == 'hi' %}selected{% endif %}>Hindi (हिन्दी)</option>
+                    
+                        <option value="sw" {% if source_lang == 'sw' %}selected{% endif %}>Swahili (Kiswahili)</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <label class="font-semibold text-slate-700 whitespace-nowrap">To:</label>
+                    <select name="target_lang" class="w-full sm:w-auto border rounded-lg p-2 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="es" {% if target_lang == 'es' or not target_lang %}selected{% endif %}>Spanish (Español)</option>
+                        <option value="en" {% if target_lang == 'en' %}selected{% endif %}>English</option>
+                        <option value="fr" {% if target_lang == 'fr' %}selected{% endif %}>French (Français)</option>
+                        <option value="de" {% if target_lang == 'de' %}selected{% endif %}>German (Deutsch)</option>
+                        <option value="hi" {% if target_lang == 'hi' %}selected{% endif %}>Hindi (हिन्दी)</option>       
+                     <option value="sw" {% if target_lang == 'sw' %}selected{% endif %}>Swahili (Kiswahili)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <div class="bg-white p-6 rounded-xl shadow-md border space-y-4">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <h2 class="font-bold text-slate-800 text-lg">Input Source</h2>
+                        <button type="button" onclick="startVoiceRecognition()" class="text-sm bg-emerald-500 text-white px-3 py-1 rounded-full hover:bg-emerald-600 flex items-center gap-1">
+                            Voice Type
+                        </button>
+                    </div>
+
+                    <textarea id="text-input" name="text" rows="6" placeholder="Type your text here or use voice typing..." 
+                        class="w-full border rounded-lg p-3 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">{{ original_text }}</textarea>
+
+                    <div class="border-t pt-4">
+                        <label class="block text-sm font-semibold text-slate-700 mb-1"> Or Upload Document (.txt, .docx):</label>
+                        <input type="file" name="document" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-md border space-y-4 flex flex-col justify-between">
+                    <div>
+                        <h2 class="font-bold text-slate-800 text-lg border-b pb-2 mb-3">Translation Result</h2>
+                        <div class="w-full min-h-[150px] p-3 bg-slate-50 rounded-lg border text-slate-800">
+                            {% if translated_text %}
+                                {{ translated_text }}
+                            {% else %}
+                                <span class="text-slate-400 italic">Your translation output will display here...</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if voice_url %}
+                    <div class="bg-blue-50 p-3 rounded-lg flex items-center justify-between border border-blue-100">
+                        <span class="text-sm font-medium text-blue-800">🔊 Audio Output:</span>
+                        <audio controls class="h-8">
+                            <source src="{{ voice_url }}" type="audio/mpeg">
+                        </audio>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+                <label class="flex items-center space-x-2 text-slate-700 cursor-pointer">
+                    <input type="checkbox" name="generate_voice" value="true" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4" checked>
+                    <span>Generate Audio Voice Pronunciation</span>
+                </label>
+                
+                <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold px-8 py-3 rounded-xl shadow transition duration-200">
+                    Translate System 
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+function startVoiceRecognition() {
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognition();
+
+        recognition.lang = 'en-US'; 
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.start();
+
+        recognition.onresult = function(event) {
+            const resultText = event.results[0][0].transcript;
+            // Targets your textarea with id="text-input"
+            const inputTextArea = document.getElementById('text-input'); 
+            if (inputTextArea) {
+                inputTextArea.value = resultText;
+            }
+        };
+
+        recognition.onerror = function(event) {
+            console.error("Speech recognition error: ", event.error);
+            alert("Error accessing microphone: " + event.error);
+        };
+    } else {
+        alert("Your browser does not support voice recognition. Try using Google Chrome.");
+    }
+}
+
+        function startVoiceRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Voice recognition is not supported in this browser. Try Google Chrome.");
+                return;
+            }
+            const recognition = new SpeechRecognition();
+            
+            // dynamically pull the selected language for voice recognition 
+            const sourceLangSelect = document.getElementsByName("source_lang")[0];
+            const currentLang = sourceLangSelect ? sourceLangSelect.value : 'en';
+            
+            // Map simple standard ISO codes to Speech Recognition locales
+            const localeMap = {
+                'en': 'en-US', 'fr': 'fr-FR', 'es': 'es-ES', 
+                'de': 'de-DE', 'hi': 'hi-IN', 'sw': 'sw-KE', 
+            };
+            
+            recognition.lang = localeMap[currentLang] || 'en-US'; 
+            recognition.start();
+
+            const inputArea = document.getElementById("text-input");
+            inputArea.placeholder = "Listening actively... Speak now...";
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                inputArea.value = transcript;
+            };
+
+            recognition.onspeechend = function() {
+                recognition.stop();
+            };
+            
+            recognition.onerror = function() {
+                inputArea.placeholder = "Type your text here or use voice typing...";};
+        }
+        </script>
